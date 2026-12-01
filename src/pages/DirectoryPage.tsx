@@ -118,6 +118,7 @@ export default function DirectoryPage() {
           {/* Filter toggle */}
           <button
             type="button"
+            aria-label="Filters"
             aria-expanded={showFilters}
             aria-controls="filter-panel"
             onClick={() => setShowFilters(f => !f)}

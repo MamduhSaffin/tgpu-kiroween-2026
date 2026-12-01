@@ -32,6 +32,12 @@ export interface MatchResult {
   marketRelevance: string
   commercialOpportunity: string
   recommendedNextAction: string
+  /** Specific note when the candidate's country is in the source's target markets. */
+  marketEntryInsight: string | null
+  /** Warning when score ≥ 40 but fewer than 2 factors score above 50 % of their max. */
+  riskFlag: string | null
+  /** Recommended partnership type when score ≥ 60 and both parties share a type. */
+  partnershipRecommendation: string | null
 }
 
 function listed<T extends string>(values: T[] | undefined): T[] {
@@ -60,7 +66,6 @@ function marketPair(a: Company, b: Company) {
 }
 
 // ── Sector compatibility matrix ──────────────────────────────────────────────
-// Sectors that complement each other but aren't identical score partial points.
 const SECTOR_AFFINITY: Partial<Record<Sector, Sector[]>> = {
   'Food & Beverage': ['Palm Oil & Oleochemicals', 'Halal Cosmetics'],
   'Palm Oil & Oleochemicals': ['Food & Beverage', 'Halal Cosmetics', 'Chemicals', 'Rubber & Plastics'],
@@ -118,15 +123,15 @@ function scoreProducts(a: Company, b: Company): ScoreFactor {
   }
   const union = new Set([...wordsA, ...wordsB])
   const jaccard = union.size > 0 ? intersection.length / union.size : 0
-  const raw = Math.round(jaccard * MAX * 3) // amplify sparse overlap
+  const raw = Math.round(jaccard * MAX * 3)
   const score = Math.min(raw, MAX)
 
-  if (score >= 20) {
+  if (score >= 16) {
     return { label: 'Product Fit', score, maxScore: MAX, explanation: `Strong product overlap detected (shared terms: ${intersection.slice(0, 3).join(', ')}).` }
-  } else if (score >= 10) {
+  } else if (score >= 8) {
     return { label: 'Product Fit', score, maxScore: MAX, explanation: `Moderate product compatibility (some shared terms: ${intersection.slice(0, 2).join(', ')}).` }
   } else if (score > 0) {
-    return { label: 'Product Fit', score, maxScore: MAX, explanation: `Limited product overlap – supplementary fit possible.` }
+    return { label: 'Product Fit', score, maxScore: MAX, explanation: `Limited product overlap — supplementary fit possible.` }
   }
   return { label: 'Product Fit', score: 0, maxScore: MAX, explanation: `Product lines do not appear to overlap directly.` }
 }
@@ -135,25 +140,18 @@ function scoreProducts(a: Company, b: Company): ScoreFactor {
 function scoreMarkets(a: Company, b: Company): ScoreFactor {
   const MAX = 15
   const { supplier, recipient } = marketPair(a, b)
-  const supplierMarkets = listed(supplier.targetMarkets)
-  const recipientMarkets = listed(recipient.targetMarkets)
-  const setA = new Set<Country>(supplierMarkets)
-  const overlap = [...new Set(recipientMarkets.filter(m => setA.has(m) && m !== recipient.country))].sort()
-  const directHit = Boolean(recipient.country && setA.has(recipient.country))
-
-  const score = Math.min(
-    (directHit ? 12 : 0) + overlap.length * 4,
-    MAX
-  )
-
-  const marketNames = [...new Set([...(directHit ? [recipient.country] : []), ...overlap])]
+  const supplierTargets = new Set<Country>(listed(supplier.targetMarkets))
+  const directHit = supplierTargets.has(recipient.country)
+  const sharedTargets = listed(recipient.targetMarkets).filter(m => supplierTargets.has(m))
+  const score = Math.min((directHit ? 12 : 0) + sharedTargets.length * 3, MAX)
+  const marketNames = [...new Set([...(directHit ? [recipient.country] : []), ...sharedTargets])]
 
   if (score >= 12) {
-    return { label: 'Market Overlap', score, maxScore: MAX, explanation: `Strong geographic alignment in ${marketNames.join(', ')}.${directHit ? ` ${recipient.name} is based in a market targeted by ${supplier.name}.` : ''}` }
-  } else if (score >= 8) {
+    return { label: 'Market Overlap', score, maxScore: MAX, explanation: `Strong geographic alignment — shared markets: ${marketNames.join(', ')}.` }
+  } else if (score >= 6) {
     return { label: 'Market Overlap', score, maxScore: MAX, explanation: `Partial market overlap in ${marketNames.join(', ')}.` }
   } else if (score > 0) {
-    return { label: 'Market Overlap', score, maxScore: MAX, explanation: `Minimal market overlap – some geographic adjacency exists.` }
+    return { label: 'Market Overlap', score, maxScore: MAX, explanation: `Minimal market overlap — some geographic adjacency exists.` }
   }
   return { label: 'Market Overlap', score: 0, maxScore: MAX, explanation: `No shared target markets identified.` }
 }
@@ -162,35 +160,32 @@ function scoreMarkets(a: Company, b: Company): ScoreFactor {
 function scorePartnership(a: Company, b: Company): ScoreFactor {
   const MAX = 10
   const common = sharedLabels(a.partnershipTypes, b.partnershipTypes)
-  const score = Math.min(common.length * 7, MAX)
-
+  const score = Math.min(common.length * 5, MAX)
   if (score >= 10) {
-    return { label: 'Partnership Fit', score, maxScore: MAX, explanation: `Excellent alignment – both seek: ${common.join(', ')}.` }
-  } else if (score >= 7) {
-    return { label: 'Partnership Fit', score, maxScore: MAX, explanation: `Good partnership fit – common type: ${common.join(', ')}.` }
+    return { label: 'Partnership Fit', score, maxScore: MAX, explanation: `Excellent alignment — both seek: ${common.join(', ')}.` }
+  } else if (score >= 5) {
+    return { label: 'Partnership Fit', score, maxScore: MAX, explanation: `Good partnership fit — common type: ${common.join(', ')}.` }
   }
   return { label: 'Partnership Fit', score: 0, maxScore: MAX, explanation: `Different preferred partnership models. Negotiation may be needed.` }
 }
 
+// ── Export readiness ─────────────────────────────────────────────────────────
 function scoreReadiness(a: Company): ScoreFactor {
   const MAX = 15
-  const levels = { 'Established exporter': 15, Exporting: 11, Planning: 7 }
   const readiness = a.exportReadiness
-  const directReadiness = readiness && Object.prototype.hasOwnProperty.call(levels, readiness) ? levels[readiness] : undefined
-  const capacity = typeof a.commercialCapacity === 'string' && a.commercialCapacity.trim()
-  const documentedCapacity = capacity && labelKey(capacity) !== 'not disclosed'
-  const score = directReadiness === undefined ? 0 : directReadiness - (documentedCapacity ? 0 : 3)
-
-  return {
-    label: 'Export Readiness',
-    score,
-    maxScore: MAX,
-    explanation: directReadiness !== undefined && readiness
-      ? `${a.name} reports ${readiness.toLowerCase()} status. ${documentedCapacity ? `Stated capacity: ${capacity}.` : 'Capacity has not been disclosed.'}`
-      : 'Export readiness was not specified; verify sample, volume, and delivery capability directly.',
+  if (readiness === 'Established exporter') {
+    return { label: 'Export Readiness', score: 15, maxScore: MAX, explanation: 'Established exporter with documented market presence and export operations.' }
   }
+  if (readiness === 'Exporting') {
+    return { label: 'Export Readiness', score: 10, maxScore: MAX, explanation: 'Currently exporting — confirm sample availability and lead times.' }
+  }
+  if (readiness === 'Planning') {
+    return { label: 'Export Readiness', score: 5, maxScore: MAX, explanation: 'Export-stage company. Confirm certifications, capacity, and timeline before proceeding.' }
+  }
+  return { label: 'Export Readiness', score: 0, maxScore: MAX, explanation: 'No export readiness information documented. Request a capability briefing.' }
 }
 
+// ── Certification fit ────────────────────────────────────────────────────────
 function scoreCertification(a: Company, b: Company): ScoreFactor {
   const MAX = 10
   const common = sharedLabels(a.certifications, b.certifications)
@@ -252,6 +247,50 @@ function buildNextAction(total: number): string {
   return 'Treat this as a low-priority lead until direct market demand and a workable partnership model are confirmed.'
 }
 
+// ── Market entry insight ─────────────────────────────────────────────────────
+function buildMarketEntryInsight(source: Company, candidate: Company): string | null {
+  if (!listed(source.targetMarkets).includes(candidate.country)) return null
+  const countryDescriptions: Partial<Record<string, string>> = {
+    'UAE': 'the UAE — the GCC\'s largest trade hub with strong hypermarket and e-commerce infrastructure',
+    'Saudi Arabia': 'Saudi Arabia — the GCC\'s largest consumer market, with Vision 2030 driving rapid import growth',
+    'Qatar': 'Qatar — a high-income market with strong demand for premium and halal-certified imports',
+    'Kuwait': 'Kuwait — a mature import economy with well-established distribution networks',
+    'Bahrain': 'Bahrain — a compact but accessible market that serves as a gateway to Eastern Saudi Arabia',
+    'Oman': 'Oman — a growing market with preference for Asian and halal-certified products',
+  }
+  const countryDesc = countryDescriptions[candidate.country] ?? candidate.country
+  return `${source.name} has ${countryDesc} listed as a priority target market. ${candidate.name} operates there directly and can provide immediate market access.`
+}
+
+// ── Risk indicator ───────────────────────────────────────────────────────────
+function buildRiskFlag(total: number, factors: ScoreFactor[]): string | null {
+  if (total < 40) return null
+  const highFactors = factors.filter(f => f.score / f.maxScore > 0.5)
+  if (highFactors.length >= 2) return null
+  const driverFactor = [...factors].sort((a, b) => b.score / b.maxScore - a.score / a.maxScore)[0]
+  return `Single-factor match: score is driven primarily by ${driverFactor.label.toLowerCase()}. The other factors show limited alignment — validate complementarity before committing resources to this partnership.`
+}
+
+// ── Partnership recommendation ────────────────────────────────────────────────
+const PARTNERSHIP_PRIORITY = [
+  'Distribution Agreement',
+  'Direct Import',
+  'OEM Supply',
+  'Agency Representation',
+  'Joint Venture',
+  'Strategic Investment',
+  'Franchise',
+] as const
+
+function buildPartnershipRecommendation(source: Company, candidate: Company, total: number): string | null {
+  if (total < 60) return null
+  const sourceSet = new Set(listed(source.partnershipTypes))
+  const shared = PARTNERSHIP_PRIORITY.filter(p => sourceSet.has(p) && listed(candidate.partnershipTypes).includes(p))
+  if (shared.length === 0) return null
+  const recommended = shared[0]
+  return `Recommended first step: ${recommended} — both ${source.name} and ${candidate.name} have expressed interest in this model, making it the lowest-friction way to begin the relationship.`
+}
+
 // ── Main export ──────────────────────────────────────────────────────────────
 export function computeMatches(source: Company, candidates: Company[]): MatchResult[] {
   if (!source?.id || !source.name || !ROLES.has(source.role)) return []
@@ -275,19 +314,19 @@ export function computeMatches(source: Company, candidates: Company[]): MatchRes
       const f6 = scoreCertification(source, candidate)
       const factors = [f1, f2, f3, f4, f5, f6]
       const total = factors.reduce((s, f) => s + f.score, 0)
-      const mismatches = buildMismatches(source, candidate, factors)
-      const marketRelevance = f3.explanation
-      const recommendedNextAction = buildNextAction(total)
       return {
         company: candidate,
         totalScore: total,
         grade: grade(total),
         factors,
         summary: buildSummary(candidate, total, factors),
-        mismatches,
-        marketRelevance,
+        mismatches: buildMismatches(source, candidate, factors),
+        marketRelevance: f3.explanation,
         commercialOpportunity: buildOpportunity(source, candidate),
-        recommendedNextAction,
+        recommendedNextAction: buildNextAction(total),
+        marketEntryInsight: buildMarketEntryInsight(source, candidate),
+        riskFlag: buildRiskFlag(total, factors),
+        partnershipRecommendation: buildPartnershipRecommendation(source, candidate, total),
       } satisfies MatchResult
     })
     .sort((a, b) => b.totalScore - a.totalScore || a.company.name.localeCompare(b.company.name) || a.company.id.localeCompare(b.company.id))

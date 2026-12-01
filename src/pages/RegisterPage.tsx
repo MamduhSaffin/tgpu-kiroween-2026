@@ -12,6 +12,7 @@ const READINESS: ExportReadiness[] = ['Planning', 'Exporting', 'Established expo
 const OBJECTIVES: MarketObjective[] = ['Distributor Search', 'Direct Buyers', 'Joint Venture', 'OEM / Private Label', 'Market Research']
 const LOGO_COLORS = ['#1E6B4F', '#1565C0', '#C9A84C', '#AD1457', '#6A1B9A', '#00695C', '#4E342E', '#1B5E20', '#0A1628']
 const CURRENT_YEAR = new Date().getFullYear()
+const DESCRIPTION_MAX = 1000
 
 const INITIAL_FORM = {
   name: '',
@@ -69,6 +70,9 @@ export default function RegisterPage() {
     if (form.partnershipTypes.length === 0) { setError('Select at least one partnership type.'); return }
     if (form.targetMarkets.length === 0) { setError('Select at least one target market.'); return }
     if (form.marketObjectives.length === 0) { setError('Select at least one market-entry objective.'); return }
+    if (form.description.trim().length > DESCRIPTION_MAX) {
+      setError(`Description must be ${DESCRIPTION_MAX} characters or fewer.`); return
+    }
     if (form.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim())) {
       setError('Enter a valid contact email address.'); return
     }
@@ -105,6 +109,7 @@ export default function RegisterPage() {
       logoInitials: initials || '??',
       logoColor: form.logoColor,
       featured: false,
+      isDemo: false,
       exportReadiness: form.exportReadiness,
       marketObjectives: form.marketObjectives,
       commercialCapacity: form.commercialCapacity.trim() || undefined,
@@ -198,9 +203,15 @@ export default function RegisterPage() {
           <Field label="Products / Services (comma-separated) *">
             <input maxLength={1620} value={form.products} onChange={e => set('products', e.target.value)} className={INPUT} placeholder="e.g. Frozen meals, Instant noodles, Sauces" />
           </Field>
-          <Field label="Description">
-            <textarea rows={3} maxLength={2000} value={form.description} onChange={e => set('description', e.target.value)} className={INPUT + ' resize-none'} placeholder="Brief company overview…" />
-          </Field>
+          <div>
+            <div className="flex justify-between items-baseline mb-1.5">
+              <label className="text-xs font-medium text-gray-600">Description</label>
+              <span className={`text-xs ${form.description.length > DESCRIPTION_MAX ? 'text-red-500 font-medium' : 'text-gray-400'}`}>
+                {form.description.length}/{DESCRIPTION_MAX}
+              </span>
+            </div>
+            <textarea rows={3} maxLength={DESCRIPTION_MAX + 50} value={form.description} onChange={e => set('description', e.target.value)} className={INPUT + ' resize-none'} placeholder="Brief company overview…" />
+          </div>
         </div>
 
         {/* Partnership preferences */}

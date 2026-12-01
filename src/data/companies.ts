@@ -58,6 +58,8 @@ export interface Company {
   logoInitials: string;
   logoColor: string;
   featured: boolean;
+  /** true for all 16 built-in seed companies; false for user-registered companies */
+  isDemo: boolean;
   exportReadiness?: ExportReadiness;
   marketObjectives?: MarketObjective[];
   commercialCapacity?: string;
@@ -88,6 +90,7 @@ export const COMPANIES: Company[] = [
     logoColor: '#1E6B4F',
     exportReadiness: 'Established exporter',
     featured: true,
+    isDemo: true,
   },
   {
     id: 'my-002',
@@ -111,6 +114,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'GP',
     logoColor: '#C9A84C',
     featured: true,
+    isDemo: true,
   },
   {
     id: 'my-003',
@@ -134,6 +138,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'MV',
     logoColor: '#1565C0',
     featured: false,
+    isDemo: true,
   },
   {
     id: 'my-004',
@@ -157,6 +162,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'EN',
     logoColor: '#6A1B9A',
     featured: false,
+    isDemo: true,
   },
   {
     id: 'my-005',
@@ -180,6 +186,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'RG',
     logoColor: '#AD1457',
     featured: true,
+    isDemo: true,
   },
   {
     id: 'my-006',
@@ -203,6 +210,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'TC',
     logoColor: '#4E342E',
     featured: false,
+    isDemo: true,
   },
   {
     id: 'my-007',
@@ -226,6 +234,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'PF',
     logoColor: '#00695C',
     featured: false,
+    isDemo: true,
   },
   {
     id: 'my-008',
@@ -249,6 +258,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'TW',
     logoColor: '#1565C0',
     featured: false,
+    isDemo: true,
   },
 
   // ── GCC Distributors & Buyers ────────────────────────────────────────────
@@ -274,6 +284,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'AN',
     logoColor: '#1B5E20',
     featured: true,
+    isDemo: true,
   },
   {
     id: 'sa-001',
@@ -297,6 +308,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'RH',
     logoColor: '#1565C0',
     featured: true,
+    isDemo: true,
   },
   {
     id: 'uae-002',
@@ -320,6 +332,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'EB',
     logoColor: '#AD1457',
     featured: false,
+    isDemo: true,
   },
   {
     id: 'qa-001',
@@ -343,6 +356,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'DI',
     logoColor: '#6A1B9A',
     featured: false,
+    isDemo: true,
   },
   {
     id: 'kw-001',
@@ -366,6 +380,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'GS',
     logoColor: '#1B5E20',
     featured: false,
+    isDemo: true,
   },
   {
     id: 'bh-001',
@@ -389,6 +404,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'MH',
     logoColor: '#4E342E',
     featured: false,
+    isDemo: true,
   },
   {
     id: 'om-001',
@@ -412,6 +428,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'MF',
     logoColor: '#1E6B4F',
     featured: false,
+    isDemo: true,
   },
   {
     id: 'sa-002',
@@ -435,6 +452,7 @@ export const COMPANIES: Company[] = [
     logoInitials: 'SV',
     logoColor: '#C9A84C',
     featured: true,
+    isDemo: true,
   },
 ]
 

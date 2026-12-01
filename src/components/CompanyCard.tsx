@@ -30,10 +30,10 @@ export default function CompanyCard({ company, shortlisted, onToggleShortlist, s
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow flex flex-col">
       {/* Header */}
       <div className="p-5 pb-3 flex items-start gap-4">
-        {/* Logo avatar */}
         <div
           className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-lg flex-shrink-0"
           style={{ backgroundColor: company.logoColor }}
+          aria-hidden="true"
         >
           {company.logoInitials}
         </div>
@@ -62,7 +62,7 @@ export default function CompanyCard({ company, shortlisted, onToggleShortlist, s
         </div>
       </div>
 
-      {/* Meta */}
+      {/* Meta badges */}
       <div className="px-5 py-3 flex flex-wrap gap-2">
         <span className={clsx('text-xs font-medium px-2.5 py-1 rounded-full', ROLE_COLOR[company.role])}>
           {ROLE_LABEL[company.role]}
@@ -75,12 +75,22 @@ export default function CompanyCard({ company, shortlisted, onToggleShortlist, s
             Featured
           </span>
         )}
+        {/* Demo / User-registered distinction */}
+        {company.isDemo ? (
+          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 border border-amber-200">
+            Demo Data
+          </span>
+        ) : (
+          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
+            Your Profile
+          </span>
+        )}
       </div>
 
       {/* Location & employees */}
       <div className="px-5 py-2 flex items-center gap-4 text-xs text-gray-500">
-        <span className="flex items-center gap-1"><MapPin size={12} />{company.city}, {company.country}</span>
-        <span className="flex items-center gap-1"><Building2 size={12} />{company.employees} employees</span>
+        <span className="flex items-center gap-1"><MapPin size={12} aria-hidden="true" />{company.city}, {company.country}</span>
+        <span className="flex items-center gap-1"><Building2 size={12} aria-hidden="true" />{company.employees} employees</span>
       </div>
 
       {/* Products */}

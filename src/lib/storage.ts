@@ -33,7 +33,13 @@ function isStoredCompany(value: unknown): value is Company {
     company.targetMarkets.every(item => typeof item === 'string') &&
     Array.isArray(company.certifications) &&
     company.certifications.every(item => typeof item === 'string')
+    // isDemo is optional for backwards-compat; older stored objects may lack it
   )
+}
+
+/** Ensure isDemo is set on objects loaded from localStorage (defaults false for user data). */
+function migrateCompany(company: Company): Company {
+  return typeof company.isDemo === 'boolean' ? company : { ...company, isDemo: false }
 }
 
 // ── Custom companies ─────────────────────────────────────────────────────────
@@ -50,7 +56,7 @@ export function getCustomCompanies(): Company[] {
       ids.add(company.id)
       names.add(key)
       return true
-    })
+    }).map(migrateCompany)
   } catch {
     return []
   }

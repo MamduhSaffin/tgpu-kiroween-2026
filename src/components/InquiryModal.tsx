@@ -144,7 +144,7 @@ export default function InquiryModal({ from, to, onClose }: Props) {
                 type="submit"
                 className="flex-1 py-2.5 rounded-xl bg-tgpu-navy text-white text-sm font-medium hover:bg-tgpu-blue transition-colors flex items-center justify-center gap-2"
               >
-                <Send size={14} /> Send Enquiry
+                <Send size={14} aria-hidden="true" /> Save Enquiry
               </button>
             </div>
           </form>

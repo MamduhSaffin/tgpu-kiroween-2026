@@ -87,3 +87,32 @@ describe('computeMatches', () => {
     expect(match.commercialOpportunity).toBeTruthy()
   })
 })
+
+describe('supplier readiness and unique market evidence', () => {
+  it('uses supplier readiness regardless of search direction', () => {
+    const exporter = { ...COMPANIES[0], role: 'exporter' as const, exportReadiness: 'Established exporter' as const }
+    const buyer = { ...COMPANIES[8], role: 'buyer' as const, exportReadiness: undefined }
+    const forward = computeMatches(exporter, [buyer])[0]
+    const reverse = computeMatches(buyer, [exporter])[0]
+    expect(forward.totalScore).toBe(reverse.totalScore)
+    expect(forward.factors[4]).toEqual(reverse.factors[4])
+    expect(forward.factors[4].score).toBe(15)
+    expect(forward.factors[4].explanation).toContain(exporter.name)
+    expect(forward.factors[4].explanation).toContain('verify')
+  })
+
+  it('does not borrow buyer readiness when the supplier has no evidence', () => {
+    const exporter = { ...COMPANIES[0], role: 'exporter' as const, exportReadiness: undefined }
+    const buyer = { ...COMPANIES[8], role: 'buyer' as const, exportReadiness: 'Established exporter' as const }
+    expect(computeMatches(buyer, [exporter])[0].factors[4].score).toBe(0)
+  })
+
+  it('counts shared target markets only once even with duplicated entries', () => {
+    const exporter = { ...COMPANIES[0], role: 'exporter' as const, targetMarkets: ['Qatar' as const] }
+    const buyer = { ...COMPANIES[8], role: 'buyer' as const, country: 'UAE' as const,
+      targetMarkets: ['Qatar' as const, 'Qatar' as const, 'Qatar' as const] }
+    for (const [source, candidate] of [[exporter, buyer], [buyer, exporter]]) {
+      expect(computeMatches(source, [candidate])[0].factors[2].score).toBe(3)
+    }
+  })
+})

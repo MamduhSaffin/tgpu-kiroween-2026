@@ -142,7 +142,7 @@ function scoreMarkets(a: Company, b: Company): ScoreFactor {
   const { supplier, recipient } = marketPair(a, b)
   const supplierTargets = new Set<Country>(listed(supplier.targetMarkets))
   const directHit = supplierTargets.has(recipient.country)
-  const sharedTargets = listed(recipient.targetMarkets).filter(m => supplierTargets.has(m))
+  const sharedTargets = [...new Set(listed(recipient.targetMarkets))].filter(m => supplierTargets.has(m))
   const score = Math.min((directHit ? 12 : 0) + sharedTargets.length * 3, MAX)
   const marketNames = [...new Set([...(directHit ? [recipient.country] : []), ...sharedTargets])]
 
@@ -174,15 +174,15 @@ function scoreReadiness(a: Company): ScoreFactor {
   const MAX = 15
   const readiness = a.exportReadiness
   if (readiness === 'Established exporter') {
-    return { label: 'Export Readiness', score: 15, maxScore: MAX, explanation: 'Established exporter with documented market presence and export operations.' }
+    return { label: 'Export Readiness', score: 15, maxScore: MAX, explanation: `${a.name} reports established export operations; verify supporting evidence.` }
   }
   if (readiness === 'Exporting') {
-    return { label: 'Export Readiness', score: 10, maxScore: MAX, explanation: 'Currently exporting — confirm sample availability and lead times.' }
+    return { label: 'Export Readiness', score: 10, maxScore: MAX, explanation: `${a.name} reports current export operations — confirm sample availability and lead times.` }
   }
   if (readiness === 'Planning') {
-    return { label: 'Export Readiness', score: 5, maxScore: MAX, explanation: 'Export-stage company. Confirm certifications, capacity, and timeline before proceeding.' }
+    return { label: 'Export Readiness', score: 5, maxScore: MAX, explanation: `${a.name} is planning exports. Confirm certifications, capacity, and timeline before proceeding.` }
   }
-  return { label: 'Export Readiness', score: 0, maxScore: MAX, explanation: 'No export readiness information documented. Request a capability briefing.' }
+  return { label: 'Export Readiness', score: 0, maxScore: MAX, explanation: `No export readiness information documented for ${a.name}. Request a capability briefing.` }
 }
 
 // ── Certification fit ────────────────────────────────────────────────────────
@@ -310,7 +310,7 @@ export function computeMatches(source: Company, candidates: Company[]): MatchRes
       const f2 = scoreProducts(source, candidate)
       const f3 = scoreMarkets(source, candidate)
       const f4 = scorePartnership(source, candidate)
-      const f5 = scoreReadiness(source)
+      const f5 = scoreReadiness(marketPair(source, candidate).supplier)
       const f6 = scoreCertification(source, candidate)
       const factors = [f1, f2, f3, f4, f5, f6]
       const total = factors.reduce((s, f) => s + f.score, 0)
